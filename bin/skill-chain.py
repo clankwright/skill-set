@@ -366,13 +366,11 @@ CURSOR_GROK_FAMILY = "cursor-grok-4.6"
 DEFAULT_CURSOR_GROK_BAND = "high"
 DEFAULT_CURSOR_MODEL = f"{CURSOR_GROK_FAMILY}-{DEFAULT_CURSOR_GROK_BAND}"
 
-# Claude: pin lagging CLI aliases to explicit ids (Phase 69). The runner
-# routes on TIER names; the CLI's bare `opus` alias still resolves to Opus
-# 4.8, so we map it to Opus 5 at the harness boundary. Unlisted tiers pass
-# through so they keep tracking the CLI's newest-in-band resolution.
-CLAUDE_TIER_MODEL_IDS = {
-    "opus": "claude-opus-5",
-}
+# Claude: optional tier -> explicit model id pins. Empty by default so each
+# tier passes through as the CLI alias (opus, sonnet, haiku, fable), which
+# tracks Anthropic's newest model in that tier. Add an entry only if an alias
+# lags (Phase 69 pinned opus while the alias still meant Opus 4.8).
+CLAUDE_TIER_MODEL_IDS: dict[str, str] = {}
 
 # Per-agent turn budget. The harness enforces a HARD ceiling (`--max-turns`)
 # below which the Claude Code CLI cuts an agent off mid-task with no chance to
