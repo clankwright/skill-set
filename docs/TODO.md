@@ -38,6 +38,10 @@
   Order: blockers/highest-impact first.
 -->
 
+- [hard] Skill-size control: add a per-skill word cap checked by `bin/validate-frontmatter.py`, and make `sst-supervisor` remove or merge text whenever an edit adds some; then cut the three largest dev-loop skills (`sst-dev-cycle` 19,475 words, `sst-supervisor` 16,175, `sst-dev-review` 14,646), testing representative tasks with and without the text and deleting what does not help. Keep safety, secrets, and sanitize rules unless code enforces them. Reason: user message 2026-12-28, pstack comparison (`/no-prose`); `sst-dev-cycle` was 3,710 words on 2026-05-03.
+- [medium] Code before prose in `sst-supervisor`: when a mistake repeats, first try a check in the runner, validator, or tests, proven to fail on the real past mistake; edit skill prose only when no check can enforce it, and delete prose a check replaces. Reason: user message 2026-12-28, pstack comparison (`/correct`).
+- [medium] Proven findings in `sst-dev-review`: every behavioral bug filed carries the command run, its output, and the output the spec requires; unproven ones are dropped. Findings that cannot be run (spec parity, docs) keep the file + line citation rule. Reason: user message 2026-12-28, pstack comparison (`/interrogate`).
+
 <!-- From 2026-07-14T01-55Z review of Phases 61.3–64 since last Review (89f218b, 7b10693, 9b1e01d, 87c0ed7). -->
 
 <!-- planner candidate tests-passing-fix (2026-06-25) resolved: the objectives.md pytest-path fix was applied directly in a live session; candidate removed, no dev-cycle pick needed. -->
