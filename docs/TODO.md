@@ -38,6 +38,8 @@
   Order: blockers/highest-impact first.
 -->
 
+- [medium] [should-fix] 72.8 `bin/cycle-check.py:423` an answered `stuck-item`, `phase-done`, `sizing-streak` or `backlog-growth` trend keeps firing and forces a deep walk every iteration (group with cycle-check) — review of 1cdd6d2
+- [easy] [should-fix] 72.9 `bin/cycle-check.py:151` the commit check blocks or crashes on a deleted transferable skill (group with cycle-check) — review of 1cdd6d2
 - [hard] [should-fix] 72.7 cut `sst-manager` (12,777 words), `sst-wiki-curator` (9,689) and `sst-tester` (8,747) to the 5,000-word cap, comparing old and new text on sample tasks — found in Phase 72; one skill per cycle is fine
 
 <!-- From 2026-07-14T01-55Z review of Phases 61.3–64 since last Review (89f218b, 7b10693, 9b1e01d, 87c0ed7). -->
