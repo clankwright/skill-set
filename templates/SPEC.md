@@ -75,7 +75,7 @@ Format examples:
 - [hard] Phase 19 per-skill model-tier + effort routing. Reason: spec Phase 19.
 ```
 
-A consuming project's dev skill (`sst-dev-cycle` or any `<project>-dev-cycle` proprietary counterpart) reads the label of the picked item before any tool call and emits `[picked-difficulty: <tier>]` on a single stdout line; the chain runner captures that as the authoritative tier for any skill that runs after the dev. If the picked item is missing a label, the dev skill warns with `[bad-label] item missing difficulty; defaulting to medium` and proceeds with `[picked-difficulty: medium]` (graceful degradation during the contract-bump rollout window). When the framework upgrades to hard-fail, that warn becomes a non-zero exit; in the meantime, treat unlabeled items as a queue-hygiene gap to fix opportunistically.
+A consuming project's dev skill (`sst-dev-cycle` or any `<project>-dev-cycle` proprietary counterpart) reads the label of the picked item and types `[picked-difficulty: <tier>]` on its own line in its final report; the chain runner captures that as the authoritative tier for any skill that runs after the dev. If the picked item is missing a label, the dev skill says so in its report and proceeds with `[picked-difficulty: medium]` (graceful degradation during the contract-bump rollout window). When the framework upgrades to hard-fail, that warn becomes a non-zero exit; in the meantime, treat unlabeled items as a queue-hygiene gap to fix opportunistically.
 
 ### Sub-item IDs
 

@@ -15,7 +15,7 @@ Two harnesses ship today: [Claude Code](https://docs.anthropic.com/claude/docs/c
 | `sst-dev-cycle` | framework | TDD dev cycle: pick next spec item, write failing tests, implement, commit |
 | `sst-dev-review` | framework | Post-cycle review: flag bugs, missing tests, spec drift |
 | `sst-tester` | framework | UI/integration tester: Playwright sweep of changed surfaces + self-derived adjacent/blast-radius cases (dev guidance is a floor, not a ceiling) |
-| `sst-supervisor` | framework | Meta-reviewer: edits skill prose directly when a finding requires it |
+| `sst-supervisor` | framework | Meta-reviewer: turns repeated mistakes into checks, or edits skill prose directly |
 | `sst-manager` | framework | Telegram-bot dispatcher: `/status`, `/pause`, `/feedback` |
 | `sst-chain-driver` | framework | Chain orchestrator: budget cap, per-iter Telegram, rate-limit pause |
 | `sst-executor` | framework | One-shot task executor for supervisor-delegated follow-ups |
@@ -104,6 +104,8 @@ The pairing is the unit of reuse. The transferable holds the *method* (TDD cycle
 - `skills/` — every transferable skill, grouped into category folders (`framework/`, `dev/`, `research/`, `content/`, `evaluation/`, `orchestration/`, `outreach/`). Each leaf `<category>/<name>/` holds one `SKILL.md` plus optional `references/`, `scripts/`, `assets/`. Categories are organizational for humans only: the harness identifies a skill by its `name:` field, not its path.
 - `chains/` — every transferable skill-chain definition, one `.yaml` per chain. Each names a sequence of skills the chain runner executes in order. Projects keep their own proprietary chains under `<project>/.claude/chains/<name>.yaml`.
 - `bin/skill-chain.py` — the chain runner. Spawns one harness subprocess per skill, streams pretty output, captures per-job logs. Accepts either an inline skill list or `--chain <name>` (looks up `<cwd>/.claude/chains/<name>.yaml` first, then `<repo>/chains/<name>.yaml`).
+- `bin/cycle-check.py` — the dev loop's bookkeeping rules as code. `commit` checks the staged tree before a commit, `review` computes batch size and the backlog line and enforces the filing limit, `supervise` says whether a run needs a full read and which trends fired.
+- `bin/validate-frontmatter.py` — validates skills, chains and spec IDs, and caps skill length at 5,000 words. `--no-growth <git-ref|file> <SKILL.md>` fails if a skill got longer.
 - `bin/install-skills.sh` — deploys transferable skills into the harness's user-skills directory (default `~/.claude/skills/<name>/`, flat — categories are dropped on install). Update-only by default: only skills already installed are refreshed; new ones are skipped. Use `--install <name>` to add a skill for the first time, or `--list-new` to see what's available. Claude Code only scans direct children of its skills dir, so the layout must stay flat.
 - `bin/manager-bot.py` — long-poll Telegram bot for the manager skill.
 - `templates/SPEC.md`, `templates/TODO.md` — the canonical handoff docs every project must keep. An optional third handoff doc, `docs/HUMAN.md`, is the human-only-blocker channel: only `sst-supervisor` and `sst-manager` (the oversight layer) may read or write it; the dev cycle, reviewer, and tester never touch it (Phase 54).
@@ -197,7 +199,7 @@ A proprietary `ssp-<persona>-chain-driver` skill (e.g. `ssp-chain-driver` in thi
 
 ### Skill self-improvement (direct edit + commit)
 
-The supervisor (auto-appended to every chain unless `auto-supervisor: false`) edits skill source directly when a finding requires a skill's prose to change — there is no proposal file and no separate promotion step:
+The supervisor (auto-appended to every chain unless `auto-supervisor: false`) fixes what went wrong at the source, with no proposal file and no separate promotion step. A mistake that repeats becomes a check in `bin/skill-chain.py`, `bin/cycle-check.py`, `bin/validate-frontmatter.py` or `tests/`, proven on the real past case, and the prose it replaces is deleted. Skill text is edited only when no check can enforce the rule, and may not get longer:
 
 | Skill kind   | What the supervisor does                                                                                                  |
 | :---         | :---                                                                                                                      |
@@ -253,7 +255,7 @@ effective_model  = max(item.model_tier,  skill.model_floor)   over {haiku < sonn
 effective_effort = max(item.effort_tier, skill.effort_floor)  over {low < medium < high < xhigh < max}
 ```
 
-Routing flow: the runner pre-parses the next item's difficulty BEFORE invoking the iter's first skill (the dev). The dev skill emits `[picked-difficulty: <tier>]` on stdout before its first tool call as the source of truth; if the actual pick differs from the pre-parse, the runner overrides the iter's difficulty for downstream skills (review, supervisor) only. Each skill's resolved route logs as `[route] /<skill>: difficulty=<d> floors=(<m>,<e>) -> model=<M> effort=<E>` and lands on the iter manifest's `route` sub-record for post-hoc analysis.
+Routing flow: the runner pre-parses the next item's difficulty BEFORE invoking the iter's first skill (the dev). The dev skill types `[picked-difficulty: <tier>]` in its final report as the source of truth; if the actual pick differs from the pre-parse, the runner overrides the iter's difficulty for downstream skills (review, supervisor) only. Each skill's resolved route logs as `[route] /<skill>: difficulty=<d> floors=(<m>,<e>) -> model=<M> effort=<E>` and lands on the iter manifest's `route` sub-record for post-hoc analysis.
 
 **Worked example** — a `[medium]` item picked by `sst-dev-cycle`, tested by `sst-tester`, reviewed by `sst-dev-review`, then supervised by `sst-supervisor`:
 

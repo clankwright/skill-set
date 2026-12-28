@@ -60,27 +60,6 @@ def test_supervisor_0_5_3_documents_review_follow_ups_abort():
     )
 
 
-def test_supervisor_anti_fork_updated_to_cover_review_findings_match():
-    """39.1: the §0.5.3 Anti-fork constraint must explicitly cover the new review-findings match.
-
-    The constraint already forbids soft matches like 'warning'/'caveat'/'should'.
-    After 39.1 it must also note that the two new conditions ('Found <N> items:'
-    and 'Review follow-ups') are anchored to the review skill's fixed §6 template,
-    not free prose — so the anti-fork argument holds for the new conditions too.
-    The specific phrase 'review skill's fixed §6 report template' (or a close
-    variant) must appear in the Anti-fork constraint paragraph.
-    """
-    text = _supervisor_text()
-    assert "Anti-fork" in text, "§0.5.3 must retain the Anti-fork constraint block"
-    # This specific phrase only appears once the anti-fork is updated for 39.1;
-    # it is absent from the pre-39.1 file.
-    assert "§6 report template" in text, (
-        "§0.5.3 Anti-fork constraint must state that the new conditions anchor to "
-        "the review skill's fixed §6 report template (not free prose); "
-        "the phrase '§6 report template' must appear in that paragraph"
-    )
-
-
 def test_supervisor_no_work_carve_out_unchanged():
     """39.1: the existing [no-work] sentinel carve-out in §0.5.3 must be preserved."""
     text = _supervisor_text()

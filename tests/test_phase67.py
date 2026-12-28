@@ -37,20 +37,10 @@ def test_dev_cycle_sanitize_gate_runs_in_session():
     (read the sanitize skill's SKILL.md and follow its Process yourself).
     """
     text = _DEV_CYCLE.read_text()
-    assert "IN-SESSION" in text
-    assert "follow its Process yourself" in text
     assert "sst-sanitize-transferable/SKILL.md" in text, (
         "the gate must name the sanitize skill's SKILL.md as the definition "
         "to read and follow"
     )
-
-
-def test_dev_cycle_forbids_skill_tool_sub_invocation():
-    """67.1: the gate must explicitly forbid the Skill-tool sub-invocation —
-    the sub-skill return is the seam H43.1 documented.
-    """
-    text = _DEV_CYCLE.read_text()
-    assert "Do NOT run the gate as a Skill-tool sub-invocation" in text
 
 
 def test_dev_cycle_slash_command_block_removed():
@@ -59,25 +49,3 @@ def test_dev_cycle_slash_command_block_removed():
     """
     text = _DEV_CYCLE.read_text()
     assert "/sst-sanitize-transferable <path-to-SKILL.md>" not in text
-
-
-def test_dev_cycle_rigor_clause_preserved():
-    """67.1: inlining must not weaken the gate — a casual judgment without the
-    rubric walk and findings file still does not satisfy the requirement.
-    """
-    text = _DEV_CYCLE.read_text()
-    assert "does NOT satisfy this requirement" in text
-    assert "findings" in text
-
-
-def test_dev_cycle_s5_documents_inline_seam_fix_and_backstop():
-    """67.1: §5 explains the inlining (no sub-skill return anywhere in the
-    cycle) and names the runner's commit re-prompt as the generic backstop
-    that must not be relied on.
-    """
-    text = _DEV_CYCLE.read_text()
-    assert "no sub-skill return exists anywhere in the cycle" in text
-    assert "generic backstop" in text
-    assert "never rely on it" in text
-
-

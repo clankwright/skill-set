@@ -7,6 +7,7 @@
 <!-- nothing in flight -->
 
 ## Just shipped (last cycle)
+- Phase 72 (72.1-72.6): 5,000-word skill cap, `bin/cycle-check.py`, `sst-dev-cycle` / `sst-dev-review` / `sst-supervisor` cut from 50,296 to 7,248 words with old-against-new trials, checks before prose, proven findings (Sanitize: must-fix=0) — by ssp-dev at 2026-12-28T21:34:21Z
 - Scrub consuming-project names from tracked files: genericize docs/tests/HUMAN template example, drop tests that read proprietary ssp-* mirrors outside this repo (Sanitize: n/a) — by owner request at 2026-11-21T03:48:58Z
 - Phase 71 (71.1-71.3): filing budget binds `filed + dev_filed <= max(1, closed)` across BOTH writers, dev cap tied to its own closures, freeze read per phase and never self-unset; 2 wrappers reconciled (Sanitize: must-fix=0) -- by owner request at 2026-09-15T17:55:57Z
 - Phase 70 (70.1-70.3): `[queue-delta]` counts both queue writers via `dev_filed=`, `phase_open` re-counted not carried; 5 wrappers reconciled incl. tester cookie-channel + saved-session-reuse fixes (Sanitize: must-fix=0) -- by owner request at 2026-09-09T17:14:15Z
@@ -16,7 +17,6 @@
 - 67.1: inline sanitize gate into sst-dev-cycle in-session (H43.1 option 1; Phase 66 catch reframed as generic backstop; mirrors reconciled to base 1.21.0; Sanitize: must-fix=0) — by owner request at 2026-07-17T01:02:25Z
 - 66.1: runner commit re-prompt on incomplete-cycle before review handoff (H43.1 option 2; Sanitize: n/a) — by owner request at 2026-07-17T00:40:07Z
 - 50.4: Widen OVERLOAD_TEXT_RE for resource_exhausted + Server error mid-response (Phase 50 backoff before supervisor) — by owner request at 2026-07-16T07:32:31Z
-- Phase 65.2: gate post-iter `[totals after iter N]` behind `if looping:` (Sanitize: n/a) — by ssp-dev at 2026-07-14T02:28:24Z
 
 <!--
   Append-on-close, newest first. Format:
@@ -38,9 +38,7 @@
   Order: blockers/highest-impact first.
 -->
 
-- [hard] Skill-size control: add a per-skill word cap checked by `bin/validate-frontmatter.py`, and make `sst-supervisor` remove or merge text whenever an edit adds some; then cut the three largest dev-loop skills (`sst-dev-cycle` 19,475 words, `sst-supervisor` 16,175, `sst-dev-review` 14,646), testing representative tasks with and without the text and deleting what does not help. Keep safety, secrets, and sanitize rules unless code enforces them. Reason: user message 2026-12-28, pstack comparison (`/no-prose`); `sst-dev-cycle` was 3,710 words on 2026-05-03.
-- [medium] Code before prose in `sst-supervisor`: when a mistake repeats, first try a check in the runner, validator, or tests, proven to fail on the real past mistake; edit skill prose only when no check can enforce it, and delete prose a check replaces. Reason: user message 2026-12-28, pstack comparison (`/correct`).
-- [medium] Proven findings in `sst-dev-review`: every behavioral bug filed carries the command run, its output, and the output the spec requires; unproven ones are dropped. Findings that cannot be run (spec parity, docs) keep the file + line citation rule. Reason: user message 2026-12-28, pstack comparison (`/interrogate`).
+- [hard] [should-fix] 72.7 cut `sst-manager` (12,777 words), `sst-wiki-curator` (9,689) and `sst-tester` (8,747) to the 5,000-word cap, comparing old and new text on sample tasks — found in Phase 72; one skill per cycle is fine
 
 <!-- From 2026-07-14T01-55Z review of Phases 61.3–64 since last Review (89f218b, 7b10693, 9b1e01d, 87c0ed7). -->
 

@@ -40,6 +40,10 @@ _mb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mb)
 
 
+# .claude/ is gitignored, so a fresh clone has no wrapper to check.
+needs_wrapper = pytest.mark.skipif(not _SSP_MANAGER.exists(), reason="no local ssp-manager wrapper")
+
+
 def _manager_text() -> str:
     assert _SST_MANAGER.exists(), f"{_SST_MANAGER} must exist"
     return _SST_MANAGER.read_text()
@@ -196,6 +200,7 @@ def test_validate_frontmatter_sst_manager():
 # 53.1 -- ssp-manager sync: base-version must be present and in sync
 # ---------------------------------------------------------------------------
 
+@needs_wrapper
 def test_ssp_manager_has_base_version():
     """ssp-manager/SKILL.md must carry a base-version: field to track
     which sst-manager contract it was last reconciled against."""
@@ -207,6 +212,7 @@ def test_ssp_manager_has_base_version():
     )
 
 
+@needs_wrapper
 def test_ssp_manager_sync_checker_reports_in_sync():
     """check-ssp-sync.py must report ssp-manager as 'in sync' after Phase 53
     sync (base-version pinned to the bumped sst-manager version)."""

@@ -9,9 +9,14 @@ Also enforces a structural rule the JSON schema can't easily express:
 the `name:` field must equal the parent folder name (the folder directly
 containing SKILL.md — categories above that are ignored).
 
+It also caps skill length. A skill over its word cap fails, and
+`--no-growth <git-ref|file>` fails any named skill that has more words than it
+had at that commit (or in that saved copy, for a gitignored skill).
+
 Usage:
     bin/validate-frontmatter.py                 # validate all skills/**/SKILL.md
     bin/validate-frontmatter.py path/to/SKILL.md ...
+    bin/validate-frontmatter.py --no-growth HEAD path/to/SKILL.md ...
 
 Exit codes:
     0 — all valid
@@ -21,6 +26,7 @@ Exit codes:
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -46,6 +52,43 @@ SPEC_DEFAULT_PATH = REPO_ROOT / "docs" / "SPEC.md"
 TODO_DEFAULT_PATH = REPO_ROOT / "docs" / "TODO.md"
 
 FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.DOTALL)
+
+# Longest a SKILL.md may be, in words (`wc -w`, frontmatter included). Every word
+# is loaded on every run, and rules past this length stop being followed.
+SKILL_WORD_CAP = 5000
+# Skills already over the cap when it was added, held at that size. Lower a number
+# when the skill shrinks and delete the entry once it fits. Never raise or add one:
+# move the detail into a script or cut it.
+SKILL_WORD_CAPS = {
+    "sst-manager": 12777,
+    "sst-wiki-curator": 9689,
+    "sst-tester": 8747,
+}
+
+
+def validate_word_cap(path: Path) -> list[str]:
+    words = len(path.read_text(encoding="utf-8").split())
+    cap = SKILL_WORD_CAPS.get(path.parent.name, SKILL_WORD_CAP)
+    if words <= cap:
+        return []
+    return [f"{path}: {words} words, cap {cap}; cut text or replace it with a check"]
+
+
+def validate_no_growth(path: Path, baseline: str) -> list[str]:
+    """Fail when `path` has more words than `baseline` (a saved copy or a git ref)."""
+    if Path(baseline).is_file():
+        old = Path(baseline).read_text(encoding="utf-8")
+    else:
+        r = subprocess.run(
+            ["git", "-C", str(path.resolve().parent), "show", f"{baseline}:./{path.name}"],
+            capture_output=True, text=True)
+        if r.returncode:
+            return [f"{path}: no copy to compare at {baseline!r}: {r.stderr.strip()}"]
+        old = r.stdout
+    was, now = len(old.split()), len(path.read_text(encoding="utf-8").split())
+    if now <= was:
+        return []
+    return [f"{path}: grew from {was} to {now} words; remove or merge {now - was} more"]
 
 
 def extract_frontmatter(text: str) -> tuple[dict | None, str | None]:
@@ -73,6 +116,7 @@ def validate_one(path: Path, schema: dict) -> list[str]:
     if err is not None:
         return [f"{path}: {err}"]
     assert fm is not None  # err is None implies fm is set
+    errors.extend(validate_word_cap(path))
 
     # Schema check (auto-detect draft from the schema's $schema field).
     ValidatorClass = jsonschema.validators.validator_for(schema)
@@ -474,10 +518,20 @@ def main() -> int:
         else None
     )
 
+    argv = sys.argv[1:]
+    baseline = None
+    if "--no-growth" in argv:
+        i = argv.index("--no-growth")
+        if len(argv) < i + 3:
+            print("usage: --no-growth <git-ref|file> <SKILL.md> ...", file=sys.stderr)
+            return 1
+        baseline = argv[i + 1]
+        del argv[i:i + 2]
+
     skill_targets: list[Path] = []
     chain_targets: list[Path] = []
-    if len(sys.argv) > 1:
-        for a in sys.argv[1:]:
+    if argv:
+        for a in argv:
             p = Path(a)
             if p.is_dir():
                 # A directory arg: walk it for skill + chain files, mirroring the
@@ -504,7 +558,10 @@ def main() -> int:
 
     total_errors = 0
     for path in skill_targets:
-        for e in validate_one(path, skill_schema):
+        found = validate_one(path, skill_schema)
+        if baseline is not None and path.exists():
+            found += validate_no_growth(path, baseline)
+        for e in found:
             print(e, file=sys.stderr)
             total_errors += 1
     if chain_schema is not None:

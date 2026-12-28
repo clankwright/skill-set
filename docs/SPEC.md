@@ -67,6 +67,8 @@ Transferable skills don't back-link (1:N relationship). Validation: `schema/skil
 
 Project-scoped proprietary MAY substitute a project-name prefix when tightly coupled to one codebase (e.g. `myproject-dev-cycle`); that also satisfies the distinct-name rule. The `ssp-` default is preferred for portability. The prefix makes it visible at a glance which skills came from this framework and on which side of the split, and keeps unrelated user-authored skills cleanly separable.
 
+**Skill length and checks (Phase 72).** A SKILL.md may have at most 5,000 words. Skills that were already longer are held at their size in `SKILL_WORD_CAPS`, which may only go down. A rule a script can check belongs in a script (`bin/skill-chain.py`, `bin/cycle-check.py`, `bin/validate-frontmatter.py`, `tests/`), proven to fail on the real mistake, and its prose is then deleted. No test may assert on a document's wording.
+
 **Scopes.** Two canonical homes for proprietary skills:
 
 1. **Project-scoped** at `<project>/.claude/skills/<name>/` discovered only when the harness runs in that project. For skills specialized to a single codebase.
@@ -116,6 +118,33 @@ Before writing a transferable proposal, the supervisor invokes the `sst-sanitize
 ## Phases
 
 > Completed phases live in [docs/SPEC-DONE.md](SPEC-DONE.md); deferred phases live in [docs/FUTURE-WORK.md](FUTURE-WORK.md). Active phases live below.
+
+### Phase 72 -- shorter skills, checks before prose, proven findings (2026-12-28, user-directed)
+
+The three dev-loop skills had grown to 50,296 words together (`sst-dev-cycle` was 3,710 on
+2026-05-03), mostly from a paragraph added after each mistake. The added text did not stop the
+mistakes: 102 of 321 commits touching `docs/TODO.md` broke the timestamp or 10-entry rule. Those
+rules are now code, and the skills are 7,248 words together.
+
+- [x] 72.1 [medium] `bin/validate-frontmatter.py`: 5,000-word cap per skill, existing exceptions held at their size, and `--no-growth <git-ref|file>`. It failed on all three old skills and on the real growth of `sst-dev-review` (10,586 to 14,646 words).
+- [x] 72.2 [hard] `bin/cycle-check.py` (new, read-only): `commit`, `review` and `supervise` replace the bookkeeping, batch-sizing, backlog and trend prose. On past runs it corrects a real review that reported 230k for a dev that used 90k, and it finds the two commits in this repo titled `Review:` that changed more than handoff docs (`6e17c43`, `4e23355`), which a review would have skipped.
+- [x] 72.3 [hard] `sst-dev-cycle` 2.0.0, `sst-dev-review` 2.0.0 and `sst-supervisor` 3.0.0 rewritten; safety, secrets and sanitize rules kept. `sst-manager` 2.5.1 reads the new `Backlog:` line. Tests that only asserted skill wording were deleted.
+- [x] 72.4 [medium] `sst-supervisor`: a repeated mistake gets a check first, proven on the real past case; text only where no check can enforce the rule, and never longer. Its write access now includes the three scripts above, `tests/` and `docs/TODO.md` in the base repo.
+- [x] 72.5 [medium] `sst-dev-review`: a behavioural bug is filed only with the command run, its output and the output the spec requires. Findings that cannot be run cite file and line.
+- [x] 72.6 [easy] `sst-dev-cycle`: the `[batch-pick]` and `[picked-difficulty]` lines moved from the start of the cycle to the final report. Asked for mid-task they were missing in 4 of 4 trials, with old and new text; in the final report they appeared in 3 of 3.
+- [ ] 72.7 [hard] [should-fix] Cut `sst-manager` (12,777 words), `sst-wiki-curator` (9,689) and `sst-tester` (8,747) to the 5,000-word cap, comparing old and new text on sample tasks as in Phase 72, and delete their `SKILL_WORD_CAPS` entries.
+
+Trials: each skill ran on a small planted project with the old text and the new, in a sandbox, on Opus
+at high effort. This is a small sample on one project per skill, so it shows no obvious loss, not
+equivalence.
+
+| Skill | Old: runs, mean cost | New: runs, mean cost | Result |
+| :--- | :--- | :--- | :--- |
+| `sst-dev-cycle` | 2, $0.86 | 5, $0.61 | Same fixes in all: batch, wrong key in the spec corrected, leftover file kept out, one commit. |
+| `sst-dev-review` | 2, $0.76 | 4, $0.58 | All found the planted bug and none filed the decoy. All new runs gave command, output and required output. The first two new runs parked an unticked box instead of ticking it; after a text fix the next two ticked it. |
+| `sst-supervisor` | 2, $2.66 | 2, $1.43 | Old edited prose twice in both runs. New wrote a check for the real case; the first run could not apply it because the suite already had failures, so that rule was relaxed. A third new run pushed its check, then hit the account usage limit before writing a verdict. Both old runs also noticed an unrelated bug in the project; the new runs did not mention it. |
+
+Sanitize gate: 0 must-fix on all four transferables.
 
 ### Phase 71 -- the filing budget binds the SUM of both writers, and freeze is read per phase (2026-09-15, owner-directed)
 

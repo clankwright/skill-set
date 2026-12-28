@@ -95,24 +95,3 @@ def test_e2e_guard_names_followup_path():
         "where the live stack is unavailable — a general 'Next up' mention is "
         "insufficient; the guard must provide a specific actionable path"
     )
-
-
-# ---------------------------------------------------------------------------
-# Item 3: batch-pick emission — documented mitigation
-# ---------------------------------------------------------------------------
-
-def test_batch_pick_missing_mitigation_documented():
-    """§1 must name batch_pick_missing as the runner mitigation for skipped emission.
-
-    Root-cause decision (item 3, 2026-06-18): models skip the [batch-pick]
-    emission despite clear instructions; the runner's batch_pick_missing flag is
-    the accepted mitigation. Documenting this in the SKILL.md formally closes
-    the 'masked root cause' flag and tells review/supervisor the fallback is
-    intentional.
-    """
-    text = _DEV_CYCLE.read_text()
-    assert "batch_pick_missing" in text, (
-        "§1 must document 'batch_pick_missing' as the runner's fallback flag for "
-        "cycles that skip the [batch-pick] emission — this is the formal acceptance "
-        "of the known model-behavior gap (item 3, 2026-06-18)"
-    )

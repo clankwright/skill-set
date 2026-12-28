@@ -1214,7 +1214,7 @@ def _cursor_usage_to_model_usage(usage: dict, model: str | None = None) -> dict:
 
     Live Cursor (2026-07-14) emits flat camelCase token counts with shorter
     cache key names (`cacheReadTokens` / `cacheWriteTokens`). Downstream
-    consumers (manifest, print_result_summary, sst-dev-review §2.11 band check)
+    consumers (manifest, print_result_summary, sst-dev-review §2.10 band check)
     expect Claude's nested `modelUsage[model] = {inputTokens,
     cacheReadInputTokens, cacheCreationInputTokens, outputTokens, costUSD}`.
     costUSD is estimated from published API rates when the stream omits it
@@ -4808,8 +4808,8 @@ def main() -> int:
         totals = _compute_run_totals(iterations=iterations_collected)
     else:
         # Preserve the original flat shape for single-run manifests.
-        # Also promote iter-level routing fields so §2.11 batch-sizing and
-        # supervisor §3.5.1 refinement work on debug-mode runs.
+        # Also promote iter-level routing fields so §2.10 batch-sizing and
+        # supervisor §3.5 refinement work on debug-mode runs.
         if iterations_collected:
             iter0 = iterations_collected[0]
             manifest["skills"] = iter0["skills"]

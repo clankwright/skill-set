@@ -38,7 +38,8 @@ On close of every substantive change:
 
 ## Use the framework's own tools
 
-- Validate any change to a skill or chain YAML with `bin/validate-frontmatter.py`.
+- Validate any change to a skill or chain YAML with `bin/validate-frontmatter.py`. It caps skills at 5,000 words; never raise a cap. Check an edit with `--no-growth HEAD <SKILL.md>`.
+- Run `bin/cycle-check.py commit` before a cycle commit. When a mistake repeats, add a check there, in the validator, in the runner or in `tests/` before adding skill text.
 - When testing a chain change, run it via `bin/skill-chain.py --chain <name>` (optionally with `--loop N`). Don't reinvent a bespoke runner.
 - New chain definitions live in `chains/<name>.yaml` (transferable) and must satisfy `schema/skill-chain.schema.json`.
 - New skill definitions live in `skills/<category>/<name>/SKILL.md` and must satisfy `schema/skill-set.schema.json`.

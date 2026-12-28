@@ -56,7 +56,7 @@ def test_dev_cycle_sanitize_before_verify_gate():
     test guards is unchanged.)
     """
     text = _DEV_CYCLE.read_text()
-    i_san = text.find("/sst-sanitize-transferable")
+    i_san = text.find("sst-sanitize-transferable")
     i_verify = text.find("## 4. Verify")
     assert i_san != -1, "sst-dev-cycle must still reference the sanitize gate"
     assert i_verify != -1, "sst-dev-cycle must retain its §4 Verify section"
@@ -81,15 +81,6 @@ def test_dev_cycle_no_sanitize_invocation_in_commit_region():
     )
 
 
-def test_dev_cycle_commit_documented_as_final_action():
-    """43.1: §7 must document the commit + push as the skill's final action."""
-    text = _DEV_CYCLE.read_text()
-    assert "final action" in text, (
-        "§7 must state that git commit + push is the skill's final action with no "
-        "/skill sub-invocation between test-green and the commit"
-    )
-
-
 # ---------------------------------------------------------------------------
 # 43.2 / 43.3: sst-dev-review version + recovery seam fix + recovery-first
 # ---------------------------------------------------------------------------
@@ -103,40 +94,17 @@ def test_dev_review_version_bumped():
 
 def test_dev_review_recovery_sanitize_before_stage():
     """43.2/43.5: in §0.2 recovery, the `/sst-sanitize-transferable` gate must run
-    BEFORE the 'Stage all changed files' step — so the sanitize sub-skill is not
+    BEFORE the staging step — so the sanitize sub-skill is not
     the step immediately before the recovery commit.
     """
     text = _DEV_REVIEW.read_text()
     i_san = text.find("/sst-sanitize-transferable")
-    i_stage = text.find("Stage all changed files")
+    i_stage = text.find("Stage the files by name")
     assert i_san != -1, "§0.2 recovery must still invoke /sst-sanitize-transferable"
     assert i_stage != -1, "§0.2 recovery must retain its stage step"
     assert i_san < i_stage, (
         "the recovery sanitize gate must run before staging (and thus before the "
         "recovery commit), not immediately before the commit"
-    )
-
-
-def test_dev_review_documents_recovery_first_health_predicate():
-    """43.3: §0.2 must document the recovery-first health predicate — the five
-    signals that mark an incomplete-but-healthy dev cycle the reviewer commits at
-    the START of its turn, before the review pass.
-    """
-    text = _DEV_REVIEW.read_text()
-    for token in ["dirty tree", "In-flight", "HEAD unchanged", "tests green", "sanitize clean"]:
-        assert token in text, (
-            f"§0.2 must document the '{token}' signal of the recovery-first health "
-            "predicate (dirty tree + In-flight line + HEAD unchanged + tests green "
-            "+ sanitize clean)"
-        )
-
-
-def test_dev_review_documents_recover_then_review_order():
-    """43.3: §0.2 must state the order — recover (commit) FIRST, then review."""
-    text = _DEV_REVIEW.read_text().lower()
-    assert "recover" in text and "before the review pass" in text, (
-        "§0.2 must document that recovery (the recovery commit) happens before the "
-        "review pass (recover, then review)"
     )
 
 
