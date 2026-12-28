@@ -40,6 +40,7 @@
 
 - [medium] [supervisor] Update the three stale dev-loop `ssp-*` wrappers in the one consuming project where `bin/check-ssp-sync.py` (run from each project's root) reports drift, before that project's next chain run. They predate the 2.0.0 rewrites: the review wrapper adds retry transcripts to the MANIFEST token count, which counts a resumed session twice, cites base sections that no longer exist, and never runs `cycle-check.py review`. Edit them in place, commit nothing in that project, and keep its name out of this repo — supervisor verdict 2026-12-28T18-00-12Z
 - [hard] [should-fix] 72.7 cut `sst-manager` (12,777 words), `sst-wiki-curator` (9,689) and `sst-tester` (8,747) to the 5,000-word cap, comparing old and new text on sample tasks — found in Phase 72; one skill per cycle is fine
+- [easy] [supervisor] `bin/cycle-check.py supervise` should ask for a deep walk when a dev or review report has a line starting `**For the supervisor:**`, quoting it as the reason. A real run printed `Clean: no deep walk needed` although its review had handed over a skill defect that way (`01_ssp-dev-review.txt:44`). Prove it on that run, and on a clean one that must stay clean — supervisor verdict 2026-12-28T22-39-07Z
 
 <!-- From 2026-07-14T01-55Z review of Phases 61.3–64 since last Review (89f218b, 7b10693, 9b1e01d, 87c0ed7). -->
 
