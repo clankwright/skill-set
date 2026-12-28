@@ -40,6 +40,7 @@
 
 - [medium] [should-fix] 72.8 `bin/cycle-check.py:423` an answered `stuck-item`, `phase-done`, `sizing-streak` or `backlog-growth` trend keeps firing and forces a deep walk every iteration (group with cycle-check) — review of 1cdd6d2
 - [easy] [should-fix] 72.9 `bin/cycle-check.py:151` the commit check blocks or crashes on a deleted transferable skill (group with cycle-check) — review of 1cdd6d2
+- [medium] [supervisor] Update the three stale dev-loop `ssp-*` wrappers in the one consuming project where `bin/check-ssp-sync.py` (run from each project's root) reports drift, before that project's next chain run. They predate the 2.0.0 rewrites: the review wrapper adds retry transcripts to the MANIFEST token count, which counts a resumed session twice, cites base sections that no longer exist, and never runs `cycle-check.py review`. Edit them in place, commit nothing in that project, and keep its name out of this repo — supervisor verdict 2026-12-28T18-00-12Z
 - [hard] [should-fix] 72.7 cut `sst-manager` (12,777 words), `sst-wiki-curator` (9,689) and `sst-tester` (8,747) to the 5,000-word cap, comparing old and new text on sample tasks — found in Phase 72; one skill per cycle is fine
 
 <!-- From 2026-07-14T01-55Z review of Phases 61.3–64 since last Review (89f218b, 7b10693, 9b1e01d, 87c0ed7). -->
