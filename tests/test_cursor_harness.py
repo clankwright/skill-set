@@ -26,10 +26,61 @@ def _fixture_events():
 
 # ---- build_command ----------------------------------------------------------
 
-def test_cursor_cold_start_uses_stream_json_and_force():
+def _fake_cli(directory, name):
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / name
+    path.write_text("#!/bin/sh\n")
+    path.chmod(0o755)
+    return str(path)
+
+
+def _cli_env(monkeypatch, tmp_path):
+    """Empty PATH dir and home, so an installed Cursor CLI cannot affect a test."""
+    monkeypatch.delenv("CURSOR_BIN", raising=False)
+    monkeypatch.setenv("PATH", str(tmp_path / "path"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    return tmp_path / "path", tmp_path / "home" / ".local" / "bin"
+
+
+def test_cursor_bin_env_wins_and_reaches_the_command(monkeypatch, tmp_path):
+    on_path, _ = _cli_env(monkeypatch, tmp_path)
+    _fake_cli(on_path, "cursor-agent")
+    monkeypatch.setenv("CURSOR_BIN", "~/tools/custom-agent")
+    cmd = CursorHarness().build_command("sst-translator")
+    assert cmd[0] == str(tmp_path / "home" / "tools" / "custom-agent")
+
+
+def test_cursor_bin_found_on_path_before_local_bin(monkeypatch, tmp_path):
+    on_path, local = _cli_env(monkeypatch, tmp_path)
+    _fake_cli(local, "cursor-agent")
+    expected = _fake_cli(on_path, "cursor-agent")
+    assert sc._cursor_agent_bin() == expected
+
+
+def test_cursor_bin_found_in_local_bin_when_not_on_path(monkeypatch, tmp_path):
+    _, local = _cli_env(monkeypatch, tmp_path)
+    expected = _fake_cli(local, "cursor-agent")
+    assert sc._cursor_agent_bin() == expected
+
+
+def test_cursor_bin_generic_agent_name_is_last_choice(monkeypatch, tmp_path):
+    on_path, local = _cli_env(monkeypatch, tmp_path)
+    generic = _fake_cli(on_path, "agent")
+    assert sc._cursor_agent_bin() == generic
+    expected = _fake_cli(local, "cursor-agent")
+    assert sc._cursor_agent_bin() == expected
+
+
+def test_claude_code_stays_the_default_harness(monkeypatch):
+    monkeypatch.delenv("AGENT_HARNESS", raising=False)
+    assert isinstance(sc.get_harness(), ClaudeCodeHarness)
+
+
+def test_cursor_cold_start_uses_stream_json_and_force(monkeypatch, tmp_path):
+    _cli_env(monkeypatch, tmp_path)
     h = CursorHarness()
     cmd = h.build_command("sst-translator")
-    assert cmd[0] == "cursor-agent"
+    assert cmd[0] == "cursor-agent"  # nothing installed: the plain name
     assert "-p" in cmd
     assert "--force" in cmd
     assert "--approve-mcps" in cmd  # Phase 61.2 — headless MCP auto-approve

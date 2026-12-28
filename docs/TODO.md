@@ -7,6 +7,7 @@
 <!-- nothing in flight -->
 
 ## Just shipped (last cycle)
+- Cursor CLI lookup in `bin/skill-chain.py`: `$CURSOR_BIN`, then PATH, then `~/.local/bin`; Claude Code stays the default harness (Sanitize: n/a) — by user request at 2026-12-28T22:58:58Z
 - `sst-dev-review` 2.0.1: restore the detailed login checks shortened in Phase 72; queue entry for stale wrappers now covers all three consuming projects (Sanitize: must-fix=0) — by user request at 2026-12-28T22:53:12Z
 - 72.8, 72.9: `bin/cycle-check.py` honours every answered trend, and the commit check accepts a deleted skill or a removed `.env` (Sanitize: n/a) — by ssp-dev at 2026-12-28T22:42:42Z
 - Phase 72 (72.1-72.6): 5,000-word skill cap, `bin/cycle-check.py`, `sst-dev-cycle` / `sst-dev-review` / `sst-supervisor` cut from 50,296 to 7,248 words with old-against-new trials, checks before prose, proven findings (Sanitize: must-fix=0) — by ssp-dev at 2026-12-28T21:34:21Z
@@ -16,7 +17,6 @@
 - Phase 69 (69.1-69.7): backlog-growth control across the dev loop, filing budget + phase freeze + `[queue-delta]` telemetry + supervisor §3.7 + manager digest bullet; 5 wrappers reconciled (Sanitize: must-fix=0, should-fix=3 applied) -- by owner request at 2026-09-08T17:58:33Z
 - Phase 68 (68.1-68.3): [log-dir]/[iter-dir]/[iteration] injected into every skill prompt; --skill-args passthrough; executor spawns via skill-chain wrapper w/ rate-limit pause-resume (manager-bot spawn_executor, sst-supervisor 2.10.0 §5c); sst-executor 1.1.0 archives queue file at close-out only (Sanitize: must-fix=0) — by owner request at 2026-07-20T01:30:00Z
 - docs: archive completed SPEC phases 46-67 to SPEC-DONE.md (SPEC.md has no active phases); move HUMAN.md H43.1 + H44.1 to ## Done (Sanitize: n/a) — by owner request at 2026-07-17T01:14:12Z
-- 67.1: inline sanitize gate into sst-dev-cycle in-session (H43.1 option 1; Phase 66 catch reframed as generic backstop; mirrors reconciled to base 1.21.0; Sanitize: must-fix=0) — by owner request at 2026-07-17T01:02:25Z
 
 <!--
   Append-on-close, newest first. Format:

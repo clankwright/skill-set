@@ -71,6 +71,7 @@ import json
 import os
 import random
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -1156,6 +1157,23 @@ def _cursor_grok_id_for_route(model: str | None, effort: str | None) -> str:
     return f"{CURSOR_GROK_FAMILY}-{band}"
 
 
+def _cursor_agent_bin() -> str:
+    """Path of the Cursor CLI: $CURSOR_BIN, else PATH, else ~/.local/bin.
+
+    The installer names it `cursor-agent` and `agent`, in ~/.local/bin, which is
+    not always on PATH. `agent` is tried last because other tools use that name.
+    """
+    pinned = os.environ.get("CURSOR_BIN", "").strip()
+    if pinned:
+        return os.path.expanduser(pinned)
+    local = str(Path.home() / ".local" / "bin")
+    for name in ("cursor-agent", "agent"):
+        found = shutil.which(name) or shutil.which(name, path=local)
+        if found:
+            return found
+    return "cursor-agent"
+
+
 def _resolve_cursor_rates(model: str | None) -> tuple[float, float, float, float]:
     """Return (input, cache_write, cache_read, output) USD/1M for a Cursor model.
 
@@ -1653,7 +1671,7 @@ class CursorHarness(Harness):
         # pin). Accept either Claude tier names or an already-resolved cursor id.
         cli_model, _ = self.resolve_cli_route(model, effort)
         cmd = [
-            "cursor-agent",
+            _cursor_agent_bin(),
             "-p",
             # Headless allow-all for shell/tools; the Cursor equivalent of the
             # Claude Code --permission-mode bypassPermissions. A headless run

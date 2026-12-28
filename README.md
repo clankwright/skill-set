@@ -378,7 +378,7 @@ Three host options:
 # Explicit:
 ./bin/skill-chain.py --harness claude-code my-cycle
 
-# Cursor Agent (requires cursor-agent on PATH + CURSOR_API_KEY or a logged-in Cursor subscription):
+# Cursor Agent (requires cursor-agent on PATH, in ~/.local/bin or at $CURSOR_BIN, + CURSOR_API_KEY or a logged-in Cursor subscription):
 ./bin/skill-chain.py --harness cursor my-cycle
 # Optional model pin (forces one id for every skill; default = Phase-63 Grok
 # ladder from CURSOR_GROK_FAMILY in bin/skill-chain.py — bump that constant
