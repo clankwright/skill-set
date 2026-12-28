@@ -2,7 +2,7 @@
 name: sst-dev-review
 description: Post-cycle second-pass review of the last `/sst-dev-cycle` commit on any project. Reads what shipped (code + tests + spec + TODO + docs), evaluates it against the spec item it closed along several axes (spec parity, correctness, coverage, discoverability, production verification, security, style, performance), and appends concrete follow-up items to the project's spec AND the handoff TODO's "Next up" if critical, blocking, or medium-to-major gaps are found. Every behavioural bug it files carries the command that shows it. If nothing substantive turns up, leaves both unchanged and reports "clean." Does NOT fix issues — only names them and schedules them as spec work for the next `/sst-dev-cycle`. Pair with `/sst-dev-cycle` (chained via `bin/skill-chain.py sst-dev-cycle sst-dev-review`).
 user-invocable: true
-version: 2.0.0
+version: 2.0.1
 model-floor: opus
 effort-floor: high
 ---
@@ -79,7 +79,7 @@ Read the full diff, the commit message, and the whole spec section it claims to 
 **2.1 Spec against code.** Does each newly ticked item exist in the diff and do what it says? Does the claimed test count match? Are status tables up to date? Do not add requirements the spec does not have; if the spec itself missed something, propose a spec item.
 
 **2.2 Correctness**, for each new or changed function, endpoint or handler:
-- Login and permission checks use the project's own helper and run before the body is parsed.
+- Login and permission checks use the project's own helper and run before the body is parsed, so an unauthenticated request gets the login error, not a body-validation error.
 - Records fetched by ID are limited to the owner.
 - Strings, lists and enums have limits. No user input reaches SQL, a shell, a search query or a path unescaped.
 - Changes are saved, once, outside hot loops.
@@ -87,7 +87,7 @@ Read the full diff, the commit message, and the whole spec section it claims to 
 - Expensive work sits behind a cheap check and a rate limit.
 - The rules in the project's `CLAUDE.md` or README are followed.
 
-**2.3 Tests.** Look for a missing success path through the endpoint itself (not only its helpers), bad input, login failures, limits at their edges, one user reading another's data, and claims about caching, order or repeat calls. A docs-only change without tests is fine. A test that asserts on a document's wording should be deleted.
+**2.3 Tests.** Look for a missing success path through the endpoint itself (not only its helpers), bad input, login failures (missing, invalid and wrong-scope credentials, each with the right status code), limits at their edges, one user reading another's data, and claims about caching, order or repeat calls. A docs-only change without tests is fine. A test that asserts on a document's wording should be deleted.
 
 **2.4 Public descriptions.** If an API or capability changed, check its OpenAPI file, manifest, README and examples.
 
