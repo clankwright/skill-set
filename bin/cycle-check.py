@@ -49,6 +49,7 @@ TRAILER_RE = re.compile(r"^\s*co-authored-by:.*(claude|cursor|anthropic|openai|c
 SIZING_RE = re.compile(
     r"^\W*\[batch-sizing\] direction=(undersized|oversized) difficulty=(easy|medium|hard) "
     r"actual=(\d+)k band=(\d+)-(\d+)k\W*$", re.M)
+STUCK_RE = re.compile(r"\bstuck-item: (\d+\.\d+[a-z]*)")
 DELTA_RE = re.compile(r"^\W*\[queue-delta\] (closed=\S+ .*?)\W*$", re.M)
 USAGE_RE = re.compile(r"([\d,]+) in \* [\d,]+ cache-read \* ([\d,]+) cache-write")
 # Upper case on purpose: "tests fail as expected" is narration, `FAILED` is output.
@@ -148,13 +149,14 @@ def cmd_commit(a: argparse.Namespace) -> int:
             if ln[1] != " " and not ln[3:].startswith(".claude/skills/")]
     if left:
         problems.append("changed but not staged: " + ", ".join(left))
-    for path in staged:
-        if re.fullmatch(r"skills/.+/sst-[^/]+/SKILL\.md", path):
+    for path in staged:   # a deleted skill has no text to scan
+        if re.fullmatch(r"skills/.+/sst-[^/]+/SKILL\.md", path) and (root / path).exists():
             report = root / f"{path}.findings.md"
             if not report.exists() or report.stat().st_mtime < (root / path).stat().st_mtime:
                 problems.append(f"{path}: no sanitize report newer than the edit ({report.name})")
+    kept = git("diff", "--cached", "--name-only", "--diff-filter=d", cwd=root).split()
     if any(Path(p).name.startswith(".env") and not p.endswith((".example", ".sample", ".template"))
-           for p in staged):
+           for p in kept):
         problems.append("an .env file is staged")
     for p in problems:
         print(f"cycle-check: {p}")
@@ -415,17 +417,22 @@ def trends(window: list[Path], spec: str) -> tuple[list[str], str]:
         d = DELTA_RE.findall(text)
         delta = dict(p.split("=", 1) for p in d[-1].split()) if d else None
         v = it / "supervisor_verdict.md"
-        answered = re.findall(r"^\W*Trend answered: ([a-z-]+)", v.read_text(errors="replace"), re.M) \
-            if v.exists() else []
+        verdict = v.read_text(errors="replace") if v.exists() else ""
+        answered = re.findall(r"^\W*Trend answered: ([a-z-]+)", verdict, re.M)
         rows.append({"tier": tier, "off": off, "ids": ids, "delta": delta, "answered": answered,
-                     "review": bool(text)})
+                     "stuck": STUCK_RE.findall(verdict), "review": bool(text)})
 
-    def unanswered(name: str) -> list[dict]:   # samples newer than the last response
-        n = next((i for i, r in enumerate(rows) if name in r["answered"]), len(rows))
-        return rows[:n]
+    # Every trend below counts only samples newer than its last answer. The two
+    # that report on this iteration alone (missing-queue-delta and the first
+    # phase-done) have no older samples to leave out.
+    def unanswered(name: str, item: str = "") -> list[dict]:
+        def answers(r: dict) -> bool:   # a verdict that lists stuck items answers for those only
+            return name in r["answered"] and (not item or not r["stuck"] or item in r["stuck"])
+        return rows[:next((i for i, r in enumerate(rows) if answers(r)), len(rows))]
 
     fired = []
-    run = streak(rows, lambda r: r["off"] and (r["off"], r["tier"]) == (rows[0]["off"], rows[0]["tier"]))
+    run = streak(unanswered("sizing-streak"),
+                 lambda r: r["off"] and (r["off"], r["tier"]) == (rows[0]["off"], rows[0]["tier"]))
     if run >= SIZING_STREAK:
         fired.append(f"sizing-streak: {run} {rows[0]['off']} {rows[0]['tier']} iterations in a row")
     if streak(rows, lambda r: not r["off"]) < SIZING_CLEAN:
@@ -450,7 +457,8 @@ def trends(window: list[Path], spec: str) -> tuple[list[str], str]:
     drained = streak(nets, lambda n: n <= 0) >= DRAIN_STREAK and len(opens) >= DRAIN_STREAK \
         and opens[0][1] < opens[DRAIN_STREAK - 1][1]
     if not drained:
-        if (n := streak(nets, lambda n: n > 0)) >= GROWTH_STREAK:
+        recent = [n for r in unanswered("backlog-growth") if (n := net(r)) is not None]
+        if (n := streak(recent, lambda n: n > 0)) >= GROWTH_STREAK:
             fired.append(f"backlog-growth: {n} iterations in a row filed more than they closed")
         fresh = [(r["delta"].get("phase"), n) for r in unanswered("backlog-flat")
                  if (n := num(r, "phase_open")) is not None]
@@ -462,7 +470,7 @@ def trends(window: list[Path], spec: str) -> tuple[list[str], str]:
     if opens and rows[0]["delta"] and opens[0][1] == 0 and opens[0][0] != "none":
         fired.append(f"phase-done: phase {opens[0][0]} has no open items")
     # A phase-complete exit skips the supervisor, so the next run has to notice it.
-    for it in window[1:]:
+    for it in window[1:len(unanswered("phase-done"))]:
         bail = load(it).get("no_work_bail") or {}
         reason = bail.get("reason", "") if isinstance(bail, dict) else str(bail)
         if reason.startswith("phase ") and not (it / "supervisor_verdict.md").exists():
@@ -470,10 +478,10 @@ def trends(window: list[Path], spec: str) -> tuple[list[str], str]:
             break
 
     boxes = items(spec)
-    firsts = [r["ids"][0] for r in rows if r["ids"]]
-    for i in dict.fromkeys(firsts):
-        if firsts.count(i) >= STUCK_PICKS and boxes.get(i, (False,))[0]:
-            fired.append(f"stuck-item: {i} was the first pick {firsts.count(i)} times and is still open")
+    for i in dict.fromkeys(r["ids"][0] for r in rows if r["ids"]):
+        n = sum(r["ids"][:1] == [i] for r in unanswered("stuck-item", i))
+        if n >= STUCK_PICKS and boxes.get(i, (False,))[0]:
+            fired.append(f"stuck-item: {i} was the first pick {n} times and is still open")
     backlog = "no reading"
     if opens:
         same = [n for p, n in opens if p == opens[0][0]]

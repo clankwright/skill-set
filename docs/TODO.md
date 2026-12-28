@@ -7,6 +7,7 @@
 <!-- nothing in flight -->
 
 ## Just shipped (last cycle)
+- 72.8, 72.9: `bin/cycle-check.py` honours every answered trend, and the commit check accepts a deleted skill or a removed `.env` (Sanitize: n/a) — by ssp-dev at 2026-12-28T22:42:42Z
 - Phase 72 (72.1-72.6): 5,000-word skill cap, `bin/cycle-check.py`, `sst-dev-cycle` / `sst-dev-review` / `sst-supervisor` cut from 50,296 to 7,248 words with old-against-new trials, checks before prose, proven findings (Sanitize: must-fix=0) — by ssp-dev at 2026-12-28T21:34:21Z
 - Scrub consuming-project names from tracked files: genericize docs/tests/HUMAN template example, drop tests that read proprietary ssp-* mirrors outside this repo (Sanitize: n/a) — by owner request at 2026-11-21T03:48:58Z
 - Phase 71 (71.1-71.3): filing budget binds `filed + dev_filed <= max(1, closed)` across BOTH writers, dev cap tied to its own closures, freeze read per phase and never self-unset; 2 wrappers reconciled (Sanitize: must-fix=0) -- by owner request at 2026-09-15T17:55:57Z
@@ -16,7 +17,6 @@
 - docs: archive completed SPEC phases 46-67 to SPEC-DONE.md (SPEC.md has no active phases); move HUMAN.md H43.1 + H44.1 to ## Done (Sanitize: n/a) — by owner request at 2026-07-17T01:14:12Z
 - 67.1: inline sanitize gate into sst-dev-cycle in-session (H43.1 option 1; Phase 66 catch reframed as generic backstop; mirrors reconciled to base 1.21.0; Sanitize: must-fix=0) — by owner request at 2026-07-17T01:02:25Z
 - 66.1: runner commit re-prompt on incomplete-cycle before review handoff (H43.1 option 2; Sanitize: n/a) — by owner request at 2026-07-17T00:40:07Z
-- 50.4: Widen OVERLOAD_TEXT_RE for resource_exhausted + Server error mid-response (Phase 50 backoff before supervisor) — by owner request at 2026-07-16T07:32:31Z
 
 <!--
   Append-on-close, newest first. Format:
@@ -38,8 +38,6 @@
   Order: blockers/highest-impact first.
 -->
 
-- [medium] [should-fix] 72.8 `bin/cycle-check.py:423` an answered `stuck-item`, `phase-done`, `sizing-streak` or `backlog-growth` trend keeps firing and forces a deep walk every iteration (group with cycle-check) — review of 1cdd6d2
-- [easy] [should-fix] 72.9 `bin/cycle-check.py:151` the commit check blocks or crashes on a deleted transferable skill (group with cycle-check) — review of 1cdd6d2
 - [medium] [supervisor] Update the three stale dev-loop `ssp-*` wrappers in the one consuming project where `bin/check-ssp-sync.py` (run from each project's root) reports drift, before that project's next chain run. They predate the 2.0.0 rewrites: the review wrapper adds retry transcripts to the MANIFEST token count, which counts a resumed session twice, cites base sections that no longer exist, and never runs `cycle-check.py review`. Edit them in place, commit nothing in that project, and keep its name out of this repo — supervisor verdict 2026-12-28T18-00-12Z
 - [hard] [should-fix] 72.7 cut `sst-manager` (12,777 words), `sst-wiki-curator` (9,689) and `sst-tester` (8,747) to the 5,000-word cap, comparing old and new text on sample tasks — found in Phase 72; one skill per cycle is fine
 

@@ -189,6 +189,50 @@ def test_commit_refuses_env_file_but_not_its_template(repo):
     assert ".env file is staged" in check(repo, "commit")[1]
 
 
+def test_commit_that_removes_a_skill_needs_no_sanitize_report(repo):
+    """Real: 5dac81c removed two transferable skills."""
+    gone, kept = (repo / f"skills/dev/{n}/SKILL.md" for n in ("sst-gone", "sst-kept"))
+    for s in (gone, kept):
+        s.parent.mkdir(parents=True)
+        s.write_text("text")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "skills")
+    ship(repo)
+    git(repo, "rm", "-q", str(gone))
+    git(repo, "add", "-A")
+    assert check(repo, "commit")[0] == 0
+    gone.parent.mkdir(exist_ok=True)
+    Path(f"{gone}.findings.md").write_text("must-fix: 0")   # an old report outlives the skill
+    assert check(repo, "commit")[0] == 0
+    kept.write_text("edited")
+    git(repo, "add", "-A")
+    code, out = check(repo, "commit")
+    assert code == 2 and "sst-kept/SKILL.md: no sanitize report" in out and "sst-gone" not in out
+
+
+def test_skill_staged_then_deleted_on_disk_is_reported_not_a_crash(repo):
+    ship(repo)
+    s = repo / "skills/dev/sst-x/SKILL.md"
+    s.parent.mkdir(parents=True)
+    s.write_text("text")
+    git(repo, "add", "-A")
+    Path(f"{s}.findings.md").write_text("must-fix: 0")
+    s.unlink()
+    code, out = check(repo, "commit")
+    assert code == 2 and "not staged: skills/dev/sst-x/SKILL.md" in out and "Traceback" not in out
+
+
+def test_commit_may_remove_a_tracked_env_file(repo):
+    (repo / ".env").write_text("")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "oops")
+    ship(repo)
+    git(repo, "rm", "-q", ".env")
+    git(repo, "add", "-A")
+    code, out = check(repo, "commit")
+    assert code == 0, out
+
+
 # ---- the declaration in the final report -------------------------------------
 
 @pytest.mark.parametrize("fence", ["", "```\n"])
@@ -365,3 +409,51 @@ def test_stuck_item_needs_three_first_picks_and_an_open_box(tmp_path):
     assert "stuck-item: 7.1" in supervise(tmp_path, last)
     (tmp_path / "docs/SPEC.md").write_text(DONE)
     assert "stuck-item" not in supervise(tmp_path, last)
+
+
+def answer(d, name, printed=""):
+    (d / "supervisor_verdict.md").write_text(
+        f"## Outcome\n\nclean\n\n## Trends\n\n{printed}\nTrend answered: {name}\n")
+
+
+@pytest.mark.parametrize("name, need, kw", [
+    ("sizing-streak", 3, {"tokens": 250_000}),
+    ("sizing-total", 5, {"tokens": 250_000}),
+    ("backlog-growth", 5, {"review": "R.\n" + DELTA.format(c=1, f=2, o=6)}),
+    ("backlog-flat", 8, {"review": "R.\n" + DELTA.format(c=1, f=1, o=6)}),
+    ("stuck-item", 3, {}),
+])
+def test_answered_trend_fires_again_only_on_as_much_new_evidence(tmp_path, name, need, kw):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/SPEC.md").write_text(OPEN)
+    kw = {"review": GOOD, **kw}
+    last = runs(tmp_path, need, **kw)
+    assert f"- {name}: " in supervise(tmp_path, last)
+    answer(last, name)
+    for i in range(need, 2 * need):
+        out = supervise(tmp_path, iteration(tmp_path, f"r{i:02d}", 1, **kw))
+        assert (f"- {name}: " in out) is (i == 2 * need - 1), (i, out)
+
+
+def test_answered_phase_done_of_an_earlier_run_stays_quiet_until_the_next_one(tmp_path):
+    bail = {"no_work_bail": {"reason": "phase 7 complete on main; awaiting human branch setup for phase 8"}}
+    fired = "- phase-done: an earlier run ended on: phase 7 complete"
+    iteration(tmp_path, "r00", 1, **bail)
+    d = iteration(tmp_path, "r01", 1, review=GOOD)
+    assert fired in supervise(tmp_path, d)
+    answer(d, "phase-done")
+    assert "Clean: no deep walk needed" in supervise(tmp_path, iteration(tmp_path, "r02", 1, review=GOOD))
+    iteration(tmp_path, "r03", 1, **bail)
+    assert fired in supervise(tmp_path, iteration(tmp_path, "r04", 1, review=GOOD))
+
+
+def test_answer_about_one_stuck_item_does_not_reset_another(tmp_path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/SPEC.md").write_text(OPEN + "- [ ] 7.2 [easy] **b**\n")
+    other = BATCH.replace("7.1", "7.2")
+    last = runs(tmp_path, 5, review=GOOD, dev=lambda i: BATCH if i % 2 == 0 else other)
+    out = supervise(tmp_path, last)
+    assert "stuck-item: 7.1" in out and "stuck-item: 7.2" not in out
+    answer(last, "stuck-item", printed=out)
+    out = supervise(tmp_path, iteration(tmp_path, "r05", 1, review=GOOD, dev=other))
+    assert "stuck-item: 7.2 was the first pick 3 times" in out and "stuck-item: 7.1" not in out
